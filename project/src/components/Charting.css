@@ -1,0 +1,52 @@
+.chart-container {
+  padding: 0 2rem 2rem 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.chart-placeholder {
+  background-color: #1e1e2f;
+  border: 2px dashed rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  height: 400px; /* Big rectangle */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  color: #a0a0b0;
+  text-align: center;
+}
+
+.chart-placeholder h3 {
+  color: #ffffff;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+/* A little fake loading animation to make it look cool for the meeting */
+.loading-bar {
+  margin-top: 20px;
+  width: 150px;
+  height: 4px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+  position: relative;
+}
+
+.loading-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -50px;
+  width: 50px;
+  height: 100%;
+  background-color: #00e676;
+  border-radius: 2px;
+  animation: load 2s infinite ease-in-out;
+}
+
+@keyframes load {
+  0% { left: -50px; }
+  100% { left: 150px; }
+}

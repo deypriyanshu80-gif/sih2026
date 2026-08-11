@@ -1,0 +1,52 @@
+/* Container to hold all cards in a responsive row */
+.kpi-container {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto; /* Centers the grid on the screen */
+}
+
+/* Individual Card Styling */
+.kpi-card {
+  flex: 1; /* Makes all cards take up equal space */
+  background-color: #1e1e2f; /* Matches the navbar */
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Small title text at the top of the card */
+.kpi-title {
+  color: #a0a0b0;
+  font-size: 1rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin: 0;
+}
+
+/* The big data number */
+.kpi-value {
+  color: #ffffff;
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+/* Specific color for the 'Moderate' warning */
+.kpi-value.warning {
+  color: #ffb300; /* Amber warning color */
+}
+
+/* Responsive fix for smaller laptop screens */
+@media (max-width: 768px) {
+  .kpi-container {
+    flex-direction: column;
+  }
+}
