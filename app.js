@@ -16,6 +16,18 @@ app.get("/",(req,res)=>{
     res.send("working");
 
 })
+//for sending data to frontend
+app.get("/app/dashboard",async(req,res)=>{
+   try{ let recentData=await Data.find()
+    .sort({timestamp:-1})  //recent data first
+    .limit(20);     //limits to 20 requests at a particular instant
+    res.status(200).json(recentData);
+   }
+   catch{
+    console.log("error fetching data",err);
+    res.status(200).json({ error: "Failed to fetch data" });
+   }
+})
 
 app.post("/app/dashboard",async(req,res)=>{
     console.log(req.body);
