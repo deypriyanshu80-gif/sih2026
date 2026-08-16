@@ -1,10 +1,16 @@
+require("dotenv").config();
+const { OpenAI } = require("openai");
 const express=require("express");
+const cors=require('cors');
 const Data = require("./models/data");
 const mongoose  = require("mongoose");
 
+//const {GoogleGenerativeAI}=require("@google/generative-ai");
+
+//const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);       //initialising the api key
 const app=express();
 app.use(express.json()); //parsing json data
-mongoose.connect("mongodb://127.0.0.1:27017/neuropulse")
+mongoose.connect(process.env.MONGO_URI)
 .then(()=>{
     console.log("connected to mongoDB")
 }
@@ -12,24 +18,97 @@ mongoose.connect("mongodb://127.0.0.1:27017/neuropulse")
 .catch((err)=>{
     console.log("mongodb connection error");
 })
+app.use(cors());    //adding CORS to prevent express js from not recogniing my react app requests
 app.get("/",(req,res)=>{
     res.send("working");
 
 })
+
 let lastseen=Date.now();
 //for sending data to frontend
 app.get("/app/dashboard",async(req,res)=>{
    try{ let recentData=await Data.find()
     .sort({timestamp:-1})  //recent data first
     .limit(20);     //limits to 20 requests at a particular instant
-    res.status(200).json(recentData);
+    if(recentData.length==0)
+       { console.log("error loading data fromn DB");
+    return res.status(200).json({ message: "Waiting for data" });
+        }
+    const samplelength=Math.min(20,recentData.length);
+    let totalscore=0;
+    let totalfreq=0;
+    for(let i=0;i<samplelength;i++)
+    {
+        totalscore+=Number(recentData[i].tremor_score);
+        totalfreq+=Number(recentData[i].frequency);
+    }
+    const avgscore=(totalscore/samplelength).toFixed(2);
+    const avgfreq=(totalfreq/samplelength).toFixed(2);
+    res.status(200).json({
+        current:recentData[0],
+        average10s:
+        {
+            tremor_score:avgscore,
+            frequency:avgfreq,
+        },
+        history:recentData,
+
+    });
    }
    catch(err){
     console.log("error fetching data",err);
     res.status(200).json({ error: "Failed to fetch data" });
    }
 })
+const groq = new OpenAI({
+  apiKey: process.env.GROQ_API_KEY,
+  baseURL: "https://api.groq.com/openai/v1",
+});
+app.get("/app/ai-summary",async(req,res)=>{
+    try{
+        let newInfo= await Data.find() //FETCHING DATA TO GEMINI FROM EXPRESS/DB
+        .sort({timestamp:-1})  //recent data first
+        .limit(20);     //limits to 20 requests at a particular instant
+        if(newInfo.length==0)
+        {
+            return res.status(200).json({summary:"waiting for patient data"});
+        }
+        let sumscore=0;
+        let sumfreq=0;
+        const size=newInfo.length;
+        for(let i=0;i<size;i++)
+        {
+            sumscore+=Number(newInfo[i].tremor_score);
+            sumfreq+=Number(newInfo[i].frequency);
+        }
+        const avgscore=(sumscore/size).toFixed(2);
+        const avgfreq=(sumfreq/size).toFixed(2);
+        const StringData=JSON.stringify(newInfo)
+        // 3. Create a highly efficient, actionable prompt
+    const prompt = `You are a clinical AI monitoring a patient with hand tremors. 
+    The patient's 10-second average tremor score is ${avgscore} and average frequency is ${avgfreq}. 
+    First, provide a brief 1-sentence summary of their current hand stability. 
+    Then, provide 1 or 2 short, immediate suggestions for the patient (e.g., "Rest your hand on a flat surface", "Take a deep breath", or "Consult a doctor if this persists"). 
+    Keep the total response under 4 sentences. Use simple, reassuring, everyday language.`;
+        //ADDING AI STUFF
+      const completion = await groq.chat.completions.create({
+      model: "llama-3.1-8b-instant",
+      messages: [{ role: "user", content: prompt }],
+      //temperature: 0.3,
+    });
 
+    const AIresponse = completion.choices[0].message.content;
+    res.status(200).json({ summary: AIresponse });
+
+  
+    }
+    catch(err){                  //backup for api
+        console.log("API connection failed , booting up local demo");
+       const fallbackSummary = "Patient telemetry indicates moderate resting tremors. Suggestion: Instruct the patient to rest their hand on a flat surface and monitor for 60 seconds.";
+       res.status(200).json({ summary: fallbackSummary });
+    }
+
+})
 app.post("/app/dashboard",async(req,res)=>{
     try{
     lastseen=Date.now();                        //calculates time of previous request
