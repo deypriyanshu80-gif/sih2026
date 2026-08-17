@@ -92,7 +92,7 @@ app.get("/app/ai-summary",async(req,res)=>{
     Keep the total response under 4 sentences. Use simple, reassuring, everyday language.`;
         //ADDING AI STUFF
       const completion = await groq.chat.completions.create({
-      model: "llama-3.1-8b-instant",
+      model: "llama-3.1",
       messages: [{ role: "user", content: prompt }],
       //temperature: 0.3,
     });

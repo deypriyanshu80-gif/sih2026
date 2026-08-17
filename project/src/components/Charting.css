@@ -50,3 +50,6 @@
   0% { left: -50px; }
   100% { left: 150px; }
 }
+.aisize{
+ font-size: large; 
+}

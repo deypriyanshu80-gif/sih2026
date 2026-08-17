@@ -29,7 +29,7 @@ function Charting(){
     return(
         <div className='chart-container'>
             <div className='chart-placeholder'>
-                <h3>AI insight:</h3>
+                <h3 className='aisize'>AI insight:</h3>
                 <p>{aiSummary}</p>
 
             </div>
