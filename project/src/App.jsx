@@ -3,6 +3,10 @@ import { useState } from 'react';
 import Navbar from './components/Navbar';
 import Cards from './components/Card';
 import Charting from './components/Charting';
+import { io } from 'socket.io-client';
+
+
+const socket = io('http://localhost:5000');
 
 
 
@@ -23,10 +27,13 @@ function App() {
       }
     };
     fetchData();
-    const interval = setInterval(fetchData, 2000);
-    return () => {
-      clearInterval(interval);
-    };
+    //part2 of handshake
+ socket.on('connect',()=>{
+  console.log("handshake done and my id is :",socket.id);
+ });
+ return()=>{
+  socket.off('connect'); //close the current socket and the dashboard , the doc is on another page
+ }
   }, []);
 
   return(
