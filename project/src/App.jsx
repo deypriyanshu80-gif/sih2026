@@ -30,9 +30,17 @@ function App() {
     //part2 of handshake
  socket.on('connect',()=>{
   console.log("handshake done and my id is :",socket.id);
+  socket.emit('patientRoom', 'patient-1');//inside here because we want the patient to be inside a room and then recieve data
  });
+ socket.on('LiveUpdate',(incomingData)=>{
+  console.log("new data came in from backend",incomingData);
+  setteleData(incomingData);  //so that react renders the numbers coming from backend
+  //puts data to patient-1 room
+ })
+
  return()=>{
   socket.off('connect'); //close the current socket and the dashboard , the doc is on another page
+   socket.off('LiveUpdate');
  }
   }, []);
 

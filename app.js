@@ -1,21 +1,30 @@
-require("dotenv").config();
-const { OpenAI } = require("openai");
-const express=require("express");
-const cors=require('cors');
-const Data = require("./models/data");
-const mongoose  = require("mongoose");
-const http=require("http");
-const {Server}=require("socket.io");
 
 //const {GoogleGenerativeAI}=require("@google/generative-ai");
 
 //const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);       //initialising the api key
+require("dotenv").config();
+
+const { OpenAI } = require("openai");
+
+const express=require("express");
+
+const cors=require('cors');
+
+const Data = require("./models/data");
+
+const mongoose  = require("mongoose");
+
+const http=require("http");
+
+const {Server}=require("socket.io");
 const app=express();
-const server=http.createServer(app);
+const server = http.createServer(app);//setup of the new server with websocket
+
+//part1 of handshake
 const io=new Server(server,{
   cors:{
-    origin:"http://localhost:3000",
-    method :["GET","POST"]
+    origin:"http://localhost:5173",
+    methods :["GET","POST"]
   }
 
 })
@@ -59,16 +68,14 @@ app.get("/app/dashboard",async(req,res)=>{
     }
     const avgscore=(totalscore/samplelength).toFixed(2);
     const avgfreq=(totalfreq/samplelength).toFixed(2);
-    res.status(200).json({
-        current:recentData[0],
-        average10s:
-        {
-            tremor_score:avgscore,
-            frequency:avgfreq,
-        },
-        history:recentData,
-
-    });
+res.status(200).json({   //initital load in before the websocket server kicks in
+            current: recentData[0],
+            average10s: {
+                tremor_score: avgscore,
+                frequency: avgfreq,
+            },
+            history: recentData
+        });
    }
    catch(err){
     console.log("error fetching data",err);
@@ -143,6 +150,32 @@ app.post("/app/dashboard",async(req,res)=>{
     });
 
     await newData.save();
+    let recentData=await Data.find()
+    .sort({timestamp:-1})  //recent data first
+    .limit(20);     //limits to 20 requests at a particular instant
+    if(recentData.length==0)
+       { console.log("error loading data fromn DB");
+    return res.status(200).json({ message: "Waiting for data" });
+        }
+    const samplelength=Math.min(20,recentData.length);
+    let totalscore=0;
+    let totalfreq=0;
+    for(let i=0;i<samplelength;i++)
+    {
+        totalscore+=Number(recentData[i].tremor_score);
+        totalfreq+=Number(recentData[i].frequency);
+    }
+    const avgscore=(totalscore/samplelength).toFixed(2);
+    const avgfreq=(totalfreq/samplelength).toFixed(2);
+ req.io.to('patient-1').emit('LiveUpdate', {   //takes the bakcend and avg calc data to frontend via websockets, and immediately fires data for the frontend
+                                 //websocket to receive   
+            current: recentData[0],
+            average10s: {
+                tremor_score: avgscore,
+                frequency: avgfreq,
+            },
+            history: recentData
+        });
     res.status(201).json({message:"data saved succesfully"});
 }
 catch(err)
@@ -161,6 +194,10 @@ app.get("/app/status",async(req,res)=>{
 })
 io.on("connection",(socket)=>{
   console.log(`handhshake successful with ${socket.id}`);
+  socket.on('patientRoom',(roomName)=>{
+    socket.join(roomName);
+    console.log(`Socket ${socket.id} just joined room: ${roomName}`);
+  })
 })
 //app.listen(5000,"0.0.0.0",()=>{    console.log("server is listening");})
 server.listen(5000,()=>
