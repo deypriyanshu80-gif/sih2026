@@ -1,6 +1,11 @@
 const mongoose= require("mongoose");
 const Schema = mongoose.Schema;
 const dataSchema= new Schema({
+    patientId:{
+        type:mongoose.Schema.Types.ObjectId,
+        required:true,
+        ref:'User',
+    },
     tremor_score:{
         type:Number
     },
@@ -34,6 +39,7 @@ const dataSchema= new Schema({
 {
 timeseries: {
         timeField: 'timestamp',
+        metaField: 'patientId',
         granularity: 'seconds'
       }
     }
