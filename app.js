@@ -15,6 +15,7 @@ const Data = require("./models/data");
 const mongoose  = require("mongoose");
 
 const http=require("http");
+const session=require("express-session");
 
 const {Server}=require("socket.io");
 const app=express();
@@ -47,10 +48,30 @@ app.get("/",(req,res)=>{
     res.send("working");
 
 })
+app.use(session({
+  secret: 'my_super_secret_dev_key_123', 
+  resave: false, 
+  saveUninitialized: false, 
+  cookie: {
+    secure: false, // keep false for localhost HTTP
+    httpOnly: true, // blocks frontend JS from reading the cookie
+    maxAge: 1000 * 60 * 60 * 24 // math for 24 hours in milliseconds
+  }
+}))
+const authman=require("./routes/auth.js");
+app.use('/app/auth',authman); //requiring route auth in /auth path
 
+//auth middleware to check for valid user
+const permission=(req,res,next)=>{
+    if(!req.session.userId)
+    {
+        return res.status(401).json({message:"unauthorized user"});
+    }
+    next();
+}
 let lastseen=Date.now();
 //for sending data to frontend
-app.get("/app/dashboard",async(req,res)=>{
+app.get("/app/dashboard",permission,async(req,res)=>{
    try{ let recentData=await Data.find()
     .sort({timestamp:-1})  //recent data first
     .limit(20);     //limits to 20 requests at a particular instant
@@ -86,7 +107,7 @@ const groq = new OpenAI({
   apiKey: process.env.GROQ_API_KEY,
   baseURL: "https://api.groq.com/openai/v1",
 });
-app.get("/app/ai-summary",async(req,res)=>{
+app.get("/app/ai-summary",permission,async(req,res)=>{
     try{
         let newInfo= await Data.find() //FETCHING DATA TO GEMINI FROM EXPRESS/DB
         .sort({timestamp:-1})  //recent data first

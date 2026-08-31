@@ -1,13 +1,18 @@
 import React from 'react';
 import  { useState, useEffect } from 'react';
 import './Navbar.css';
+import { useNavigate } from 'react-router-dom';
+
 
 const Navbar = () => {
   const [deviceStatus,setdeviceStatus]=useState("CONNECTING..");
+  const navigate=useNavigate();
   useEffect(()=>{
     const fetchStatus=async()=>{
       try{
-      const state=await fetch("http://localhost:5000/app/status");
+      const state=await fetch("http://localhost:5000/app/status",{
+        credentials:"include",
+      });
       const json=await state.json();
       if(json && json.status)
       {
@@ -26,6 +31,26 @@ const Navbar = () => {
     }
 
   },[]);
+  const handleLogout=async()=>{
+    try{
+    const response=await fetch("http://localhost:5000/app/auth/logout",{
+      method:"POST",
+      credentials:"include",
+    })
+    if(response.ok)
+    {
+      navigate("/login");
+      
+    }
+    else{
+      console.error("Logout failed on the server.");
+    }
+  }catch(err)
+  {
+    console.log("logout frontend error:",err);
+  }
+  }
+
   return (
     <nav className="navbar">
       <div className="navbar-brand">
@@ -37,6 +62,9 @@ const Navbar = () => {
         <div className="status-indicator">
           <h1>{deviceStatus}</h1>
         </div>
+        <button onClick={handleLogout} className='logout-btn' style={{ cursor: 'pointer', padding: '8px 16px' }}>
+          Log out
+        </button>
         
       </div>
     </nav>
